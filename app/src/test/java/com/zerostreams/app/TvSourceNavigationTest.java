@@ -35,13 +35,13 @@ public class TvSourceNavigationTest {
                 throw new UnsupportedOperationException(method.getName());
             });
     }
-    @Test public void everySourceInheritsSmartByDefault(){
+    @Test public void everySourceInheritsMouseByDefault(){
         Fake fake=new Fake();
-        assertEquals("smart",TvSourceNavigation.global(fake.prefs));
+        assertEquals("mouse",TvSourceNavigation.global(fake.prefs));
         for(String provider:PlaybackSources.IDS){
             if("rawcast".equals(provider))continue;
             assertEquals("inherit",TvSourceNavigation.override(fake.prefs,provider));
-            assertEquals("smart",TvSourceNavigation.effective(fake.prefs,provider));
+            assertEquals("mouse",TvSourceNavigation.effective(fake.prefs,provider));
         }
     }
     @Test public void perSourceOverrideIsolatedAndInheritRestoresGlobal(){
@@ -49,15 +49,15 @@ public class TvSourceNavigationTest {
         fake.data.put("playerNavigation","focus");
         TvSourceNavigation.setOverride(fake.prefs,"vidstuck","mouse");
         assertEquals("mouse",TvSourceNavigation.effective(fake.prefs,"vidstuck"));
-        assertEquals("smart",TvSourceNavigation.effective(fake.prefs,"vidnest"));
+        assertEquals("mouse",TvSourceNavigation.effective(fake.prefs,"vidnest"));
         TvSourceNavigation.setOverride(fake.prefs,"vidstuck","inherit");
-        assertEquals("smart",TvSourceNavigation.effective(fake.prefs,"vidstuck"));
+        assertEquals("mouse",TvSourceNavigation.effective(fake.prefs,"vidstuck"));
     }
     @Test public void invalidModeIsSafeAndUnsupportedSourceIsRejected(){
         Fake fake=new Fake();
         fake.data.put("playerNavigation","bad-mode");
         fake.data.put("playerNavigationSource:vidnest","invalid");
-        assertEquals("smart",TvSourceNavigation.effective(fake.prefs,"vidnest"));
+        assertEquals("mouse",TvSourceNavigation.effective(fake.prefs,"vidnest"));
         assertEquals("D-pad",TvSourceNavigation.label("focus"));
         assertEquals("Virtual mouse",TvSourceNavigation.label("mouse"));
         try{TvSourceNavigation.setOverride(fake.prefs,"rawcast","mouse");fail("rawcast has no WebView player");}

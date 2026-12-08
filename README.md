@@ -1,16 +1,24 @@
 <p align="center"><img src="windows/assets/zeroplay-home-logo.png" alt="ZeroPlay official red Zero and white Play logo" width="650"></p>
 
-# 🎬 ZeroPlay 2.2.7
+# 🎬 ZeroPlay 2.2.7.1
 
 ### Movies. Series. Anime. Live TV. Sports. Your own space to watch.
 
-ZeroPlay 2.2.7 improves VidRift playback controls, adds NexStream and EmbedMaster source integrations, and preserves existing discovery and playback features across **Android, Android TV / Google TV and Windows**. The old player and library foundations remain intact.
+ZeroPlay 2.2.7.1 improves embedded player control inactivity, Android TV Back recovery, virtual mouse defaults and VidStuck domain configuration. The existing library and playback foundations remain intact. The prior v2.2.7 remains available while the new release is verified.
 
-**[⬇️ Latest release](https://github.com/Zer0Spce/ZeroPlay/releases/latest)** · **[📋 Full 2.2.7 release notes](docs/releases/v2.2.7.md)** · **[📺 TV controls](docs/android-tv-controls.md)** · **[🖼️ Screenshots](#-real-app-screenshots)** · **[🔧 Fix history](#-fixes-and-improvements)**
+**[⬇️ Latest release](https://github.com/Zer0Spce/ZeroPlay/releases/latest)** · **[📋 Full 2.2.7.1 release notes](docs/releases/v2.2.7.1.md)** · **[📺 TV controls](docs/android-tv-controls.md)** · **[🖼️ Screenshots](#-real-app-screenshots)** · **[🔧 Fix history](#-fixes-and-improvements)**
 
 > **Existing users:** Official Android 2.2.7 builds preserve the standard production package IDs and signing, unlike separate TEST editions. If the updater in an older Windows build fails, extract the 2.2.7 ZIP manually.
 
-## What's new in 2.2.7
+## What's new in 2.2.7.1
+
+- Shared embedded-player inactivity guard.
+- Virtual Mouse defaults with per-source navigation settings retained.
+- Remote Back fallback for unresponsive player frames.
+- VidStuck domain updated to `vidstuck.st`.
+- Quality remains provider-controlled; 1080p cannot be guaranteed.
+
+## Previous 2.2.7 changes
 
 - **VidRift:** fade player controls after 3.2 seconds of inactivity, wake on interaction, and preserve controls while paused.
 - **NexStream:** movie and TV embed integration; API key must be configured securely, and domain restrictions may apply.

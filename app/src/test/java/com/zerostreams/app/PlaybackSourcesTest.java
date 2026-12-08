@@ -4,7 +4,7 @@ import static org.junit.Assert.*;
 public class PlaybackSourcesTest {
     @Test public void allSourcesUseTmdbMovieAndEpisodeIds(){
         for(String provider:PlaybackSources.IDS){if(provider.equals("rawcast"))continue;String movie=PlaybackSources.url("299534","movie",1,1,provider),tv=PlaybackSources.url("1399","tv",0,2,provider);assertTrue(PlaybackSources.trusted(movie));assertTrue(movie.contains("299534"));assertTrue(tv.contains("1399"));assertTrue(tv.contains(provider.equals("mappletv")?"/watch/tv/1399-0-2":"/tv/1399/0/2"));}
-        assertTrue(PlaybackSources.url("299534","movie",1,1,"vidstuck").contains("vidstuck.cc/embed/movie/299534"));
+        assertTrue(PlaybackSources.url("299534","movie",1,1,"vidstuck").contains("vidstuck.st/embed/movie/299534"));
         assertTrue(PlaybackSources.url("299534","movie",1,1,"embedwave").contains("embedwave.cc/embed/movie/299534"));
         String zxc=PlaybackSources.url("299534","movie",1,1,"zxcstream");
         assertTrue(zxc.contains("zxcstream.cc/player/movie/299534"));

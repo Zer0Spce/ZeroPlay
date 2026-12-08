@@ -110,7 +110,7 @@ public class BrowserPlayerActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
-                if(tvPlayer&&request.isForMainFrame()&&request.hasGesture()&&java.util.Arrays.asList("vidstuck.cc","zxcstream.cc","embedwave.cc","vidsrc.sh","vidrock.to","vidnest.fun","embed.vidrift.net","api.codespecters.com","embedmaster.link","vidfast.vc","vaplayer.ru","mapple.fun","vidly.pro","vidcore.org","www.chillflix.pw").contains(request.getUrl().getHost())&&!("zxcstream.cc".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/player/"):(java.util.Arrays.asList("vidrock.to","vidnest.fun","vidfast.vc","vidly.pro").contains(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):("mapple.fun".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/watch/"):("embedmaster.link".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):String.valueOf(request.getUrl().getPath()).startsWith("/embed/")))))){confirmExit();return true;}
+                if(tvPlayer&&request.isForMainFrame()&&request.hasGesture()&&java.util.Arrays.asList("vidstuck.st","zxcstream.cc","embedwave.cc","vidsrc.sh","vidrock.to","vidnest.fun","embed.vidrift.net","api.codespecters.com","embedmaster.link","vidfast.vc","vaplayer.ru","mapple.fun","vidly.pro","vidcore.org","www.chillflix.pw").contains(request.getUrl().getHost())&&!("zxcstream.cc".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/player/"):(java.util.Arrays.asList("vidrock.to","vidnest.fun","vidfast.vc","vidly.pro").contains(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):("mapple.fun".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/watch/"):("embedmaster.link".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):String.valueOf(request.getUrl().getPath()).startsWith("/embed/")))))){confirmExit();return true;}
                 return (blockAds&&AdBlockRules.blocks(request.getUrl().getHost())) || !"https".equals(request.getUrl().getScheme()) || (request.isForMainFrame()&&!PlaybackSources.trusted(request.getUrl().toString()));
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){
@@ -231,7 +231,7 @@ public class BrowserPlayerActivity extends Activity {
 
     private void wakeControls(){
         if(web==null)return;
-        web.evaluateJavascript("if(window.__zeroTvWake)window.__zeroTvWake();else if(window.__zeroRemoteActivity)window.__zeroRemoteActivity();",null);
+        web.evaluateJavascript("if(window.__zeroIdleWake)window.__zeroIdleWake();if(window.__zeroTvWake)window.__zeroTvWake();else if(window.__zeroRemoteActivity)window.__zeroRemoteActivity();",null);
     }
 
     private void confirmExit(){ExitConfirmation.show(this,"Exit playback?","Leave this movie or episode and return to ZeroPlay?",this::finish);}
@@ -255,8 +255,7 @@ public class BrowserPlayerActivity extends Activity {
             String result=jsValue(value);
             if("menu".equals(result)||"controls".equals(result)||"exit".equals(result)){resolveTvBack(result);return;}
             if(attempt>=14){
-                tvBackRequesting=false;
-                wakeControls();
+                resolveTvBack("exit");
                 return;
             }
             tvUi.postDelayed(()->pollTvBackResult(token,attempt+1),60);
@@ -269,8 +268,7 @@ public class BrowserPlayerActivity extends Activity {
         String script="(function(){try{window.__zeroBackResult=null;if(typeof window.__zeroTvBackRequest!=='function')return 'missing';window.__zeroTvBackRequest("+token+");return 'started';}catch(e){return 'missing';}})();";
         web.evaluateJavascript(script,value->{
             if("missing".equals(jsValue(value))){
-                tvBackRequesting=false;
-                wakeControls();
+                resolveTvBack("exit");
                 return;
             }
             tvUi.postDelayed(()->pollTvBackResult(token,0),60);

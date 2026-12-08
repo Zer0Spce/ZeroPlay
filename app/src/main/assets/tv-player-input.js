@@ -128,6 +128,7 @@
   }
 
   function forceShowControls() {
+    if(typeof window.__zeroIdleWake==='function')window.__zeroIdleWake();
     restoreControls();
     const target = all('video')[0] || document.body;
     const x = Math.max(2, Math.round(innerWidth / 2));
@@ -305,7 +306,8 @@
 
   window.__zeroTvBackRequest = async token => {
     window.__zeroBackResult = null;
-    const stage = await backStep();
+    let stage='exit';
+    try { stage=await backStep(); } catch (_) {}
     window.__zeroBackResult = {token,stage};
   };
 

@@ -11,12 +11,12 @@ const web=fs.readFileSync('web/public/playback-sources.js','utf8');
 function has(hay,needle,reason){assert.ok(hay.includes(needle),reason)}
 has(navigation,'static final String SMART = "smart"','Smart default');
 has(navigation,'private static final String PREFIX = "playerNavigationSource:"','per-source preference key');
-has(navigation,'return INHERIT.equals(local) ? SMART : local;','each source defaults independently to Smart / Hybrid');
+has(navigation,'return INHERIT.equals(local) ? MOUSE : local;','each source defaults independently to Virtual Mouse');
 has(navigation,'prefs.edit().remove(key).apply()','inherit removes override');
 has(main,'if(!BuildConfig.TV)return;','settings only on TV');
 has(main,'Controller navigation for each source','inline settings heading');
 has(main,'TvSourceNavigation.setOverride(prefs,id,chosen)','dropdown applies per-source');
-has(main,'String[] labels={"Smart / Hybrid (Default)","D-pad","Virtual Mouse"}','inline dropdown choices');
+has(main,'String[] labels={"Smart / Hybrid","D-pad","Virtual Mouse (Default)"}','inline dropdown choices');
 has(main,'row.addView(navigation','dropdown appears next to each source');
 has(main,'panel.addView(row','every source row is inside Settings');
 has(main,'if("rawcast".equals(id))continue','only embed sources have controller navigation');

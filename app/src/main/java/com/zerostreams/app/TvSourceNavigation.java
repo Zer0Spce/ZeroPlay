@@ -2,7 +2,7 @@ package com.zerostreams.app;
 
 import android.content.SharedPreferences;
 
-/** Android TV movie/series WebView navigation: Smart by default, per-provider overrides. */
+/** Android TV movie/series WebView navigation: Virtual mouse by default, per-provider overrides. */
 final class TvSourceNavigation {
     static final String DEFAULT_KEY = "playerNavigation";
     private static final String PREFIX = "playerNavigationSource:";
@@ -22,7 +22,7 @@ final class TvSourceNavigation {
         return PREFIX + id;
     }
     static String global(SharedPreferences prefs) {
-        return sanitize(prefs.getString(DEFAULT_KEY,SMART));
+        return sanitize(prefs.getString(DEFAULT_KEY,MOUSE));
     }
     static String override(SharedPreferences prefs,String source) {
         String raw=prefs.getString(sourceKey(source), INHERIT);
@@ -31,8 +31,8 @@ final class TvSourceNavigation {
     static String effective(SharedPreferences prefs,String source) {
         String local=override(prefs,source);
         // The settings screen now has only per-source dropdowns. Even legacy global
-        // choices from 2.2.5.4 must not change a source's Smart / Hybrid default.
-        return INHERIT.equals(local) ? SMART : local;
+        // choices from 2.2.5.4 must not change a source's Virtual Mouse default.
+        return INHERIT.equals(local) ? MOUSE : local;
     }
     static void setOverride(SharedPreferences prefs,String source,String mode) {
         String key=sourceKey(source);
