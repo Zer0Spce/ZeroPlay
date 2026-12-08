@@ -9,7 +9,8 @@ on:
     paths:
       - '.github/workflows/release-2.2.7.1.yml'
       - 'docs/releases/v2.2.7.1.md'
-      - 'web/public/sw.js'
+      - 'tests/zeroplay-2262-androidtv.test.cjs'
+      - 'tests/zeroplay-2263-carousel.test.cjs'
   pull_request:
     branches: [main]
   workflow_dispatch:
