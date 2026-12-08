@@ -1,16 +1,21 @@
 <p align="center"><img src="windows/assets/zeroplay-home-logo.png" alt="ZeroPlay official red Zero and white Play logo" width="650"></p>
 
-# 🎬 ZeroPlay 2.2.7.1
+# 🎬 ZeroPlay 2.2.7.2
 
 ### Movies. Series. Anime. Live TV. Sports. Your own space to watch.
 
-ZeroPlay 2.2.7.1 improves embedded player control inactivity, Android TV Back recovery, virtual mouse defaults and VidStuck domain configuration. The existing library and playback foundations remain intact. The prior v2.2.7 remains available while the new release is verified.
+ZeroPlay 2.2.7.1 improves embedded player control inactivity, Android TV Back recovery, virtual mouse defaults and VidStuck domain configuration. The existing library and playback foundations remain intact. The prior v2.2.7.1 remains available while v2.2.7.2 is verified. Download links below refer to the last verified package.
 
-**[⬇️ Latest release](https://github.com/Zer0Spce/ZeroPlay/releases/latest)** · **[📋 Full 2.2.7.1 release notes](docs/releases/v2.2.7.1.md)** · **[📺 TV controls](docs/android-tv-controls.md)** · **[🖼️ Screenshots](#-real-app-screenshots)** · **[🔧 Fix history](#-fixes-and-improvements)**
+**[⬇️ Latest release](https://github.com/Zer0Spce/ZeroPlay/releases/latest)** · **[📋 Full 2.2.7.2 release notes](docs/releases/v2.2.7.2.md)** · **[📺 TV controls](docs/android-tv-controls.md)** · **[🖼️ Screenshots](#-real-app-screenshots)** · **[🔧 Fix history](#-fixes-and-improvements)**
 
 > **Existing users:** Official Android 2.2.7 builds preserve the standard production package IDs and signing, unlike separate TEST editions. If the updater in an older Windows build fails, extract the 2.2.7 ZIP manually.
 
-## What's new in 2.2.7.1
+## What's new in 2.2.7.2
+
+- Vidly (4K) on Android TV and Android TV Lite: remote Back opens ZeroPlay's native exit confirmation directly, bypassing the embedded player.
+- Existing provider controls, navigation preferences and other sources remain unchanged.
+
+## Previous 2.2.7.1 changes
 
 - Shared embedded-player inactivity guard.
 - Virtual Mouse defaults with per-source navigation settings retained.
@@ -29,12 +34,12 @@ ZeroPlay 2.2.7.1 improves embedded player control inactivity, Android TV Back re
 
 | Edition | Download | What you get |
 | --- | --- | --- |
-| Android | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/ZeroPlay-2.2.7-Android.apk) | Phone/tablet |
-| Android TV / Google TV | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/ZeroPlay-2.2.7-Android-TV.apk) | Remote-friendly TV |
-| Android Lite | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/ZeroPlay-2.2.7-Android-Lite.apk) | Lightweight mobile |
-| Android TV Lite | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/ZeroPlay-2.2.7-Android-TV-Lite.apk) | Lightweight TV |
-| Windows x64 | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/ZeroPlay-2.2.7-Windows-x64.zip) | Portable ZIP with standalone updater |
-| SHA256 checksums | [SHA256SUMS.txt](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7/SHA256SUMS.txt) | Verify downloaded artifacts |
+| Android | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/ZeroPlay-2.2.7.1-Android.apk) | Phone/tablet |
+| Android TV / Google TV | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/ZeroPlay-2.2.7.1-Android-TV.apk) | Remote-friendly TV |
+| Android Lite | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/ZeroPlay-2.2.7.1-Android-Lite.apk) | Lightweight mobile |
+| Android TV Lite | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/ZeroPlay-2.2.7.1-Android-TV-Lite.apk) | Lightweight TV |
+| Windows x64 | [Download](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/ZeroPlay-2.2.7.1-Windows-x64.zip) | Portable ZIP with standalone updater |
+| SHA256 checksums | [SHA256SUMS.txt](https://github.com/Zer0Spce/ZeroPlay/releases/download/v2.2.7.1/SHA256SUMS.txt) | Verify downloaded artifacts |
 
 Android requires Android 6.0+. Windows requires Windows 10/11 x64.
 
