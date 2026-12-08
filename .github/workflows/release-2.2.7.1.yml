@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/release-2.2.7.1.yml'
       - 'docs/releases/v2.2.7.1.md'
+      - 'web/public/sw.js'
   pull_request:
     branches: [main]
   workflow_dispatch:
