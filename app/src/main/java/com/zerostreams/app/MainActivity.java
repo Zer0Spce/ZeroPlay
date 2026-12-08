@@ -562,7 +562,7 @@ public class MainActivity extends Activity {
     void openStream(Catalog.Item item,JSONObject source,String key){
         if(source==null)return;if(source.optString("provider").equals("rawcast")){if(!prefs.getBoolean("rawcastPlayback",false)){message("Enable RawCast playback in Settings first.");return;}if(!RawCast.get(this).hasKey()){message("RawCast requires your API key. Streaming uses your limited API quota.");rawcastSettings();return;}message("RawCast · Streaming uses your limited API quota. Resolving…");io.execute(()->{try{JSONObject media=RawCast.get(this).stream(source.optString("type"),source.optString("tmdb"),source.optInt("season",1),source.optInt("episode",1));media.put("tmdb",source.optString("tmdb")).put("type",source.optString("type")).put("season",source.optInt("season",1)).put("episode",source.optInt("episode",1));ui.post(()->{if(!isDestroyed())openStream(item,media,key);});}catch(Exception e){ui.post(()->message(e.getMessage()));}});return;}try{URL u=new URL(source.optString("url"));if(!u.getProtocol().equals("https"))throw new Exception();}catch(Exception e){message("Invalid playback source");return;}
         prefs.edit().putString("saved:"+item.id,item.raw.toString()).putLong("watchedAt:"+item.id,System.currentTimeMillis()).apply();history.started(item,key);
-        if(source.optBoolean("embed")){if(prefs.getLong("position:"+item.id,0)<=0)prefs.edit().putLong("position:"+item.id,1).apply();String address=source.optString("url");long position=prefs.getLong("position:"+key,0),duration=prefs.getLong("duration:"+key,0);if(position>30000&&(duration<=0||position<duration*.95)){String host=android.net.Uri.parse(address).getHost();if("vidstuck.cc".equals(host)||"vidsrc.sh".equals(host))address+=(address.contains("?")?"&":"?")+("vidsrc.sh".equals(host)?"startAt":"progress")+"="+(position/1000);};startActivity(new Intent(this,BrowserPlayerActivity.class).putExtra("url",address).putExtra("title",item.title).putExtra("parent",item.id).putExtra("key",key));}
+        if(source.optBoolean("embed")){if(prefs.getLong("position:"+item.id,0)<=0)prefs.edit().putLong("position:"+item.id,1).apply();String address=source.optString("url");long position=prefs.getLong("position:"+key,0),duration=prefs.getLong("duration:"+key,0);if(position>30000&&(duration<=0||position<duration*.95)){String host=android.net.Uri.parse(address).getHost();if("vidstuck.st".equals(host)||"vidsrc.sh".equals(host))address+=(address.contains("?")?"&":"?")+("vidsrc.sh".equals(host)?"startAt":"progress")+"="+(position/1000);};startActivity(new Intent(this,BrowserPlayerActivity.class).putExtra("url",address).putExtra("title",item.title).putExtra("parent",item.id).putExtra("key",key));}
         else startActivity(new Intent(this,PlayerActivity.class).putExtra("stream",source.toString()).putExtra("title",item.title).putExtra("key",key).putExtra("parent",item.id).putExtra("live",item.type.equals("live")).putExtra("tmdb",source.optString("tmdb")).putExtra("mediaType",source.optString("type")).putExtra("season",source.optInt("season",0)).putExtra("episode",source.optInt("episode",1)));
     }
 
@@ -717,9 +717,9 @@ public class MainActivity extends Activity {
     void addTvSourceNavigationRows(LinearLayout panel){
         if(!BuildConfig.TV)return;
         panel.addView(text("Controller navigation for each source",15,INK));
-        panel.addView(text("Each source starts with Smart / Hybrid. Select D-pad or Virtual Mouse where needed; changes save automatically.",12,MUTED));
+        panel.addView(text("Each source starts with Virtual Mouse. Select D-pad or Smart / Hybrid where needed; changes save automatically.",12,MUTED));
         space(panel,10);
-        final String[] labels={"Smart / Hybrid (Default)","D-pad","Virtual Mouse"};
+        final String[] labels={"Smart / Hybrid","D-pad","Virtual Mouse (Default)"};
         for(int i=0;i<PlaybackSources.IDS.length;i++){
             final String id=PlaybackSources.IDS[i];
             if("rawcast".equals(id))continue; // No provider WebView controller.

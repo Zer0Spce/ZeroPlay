@@ -30,10 +30,10 @@ test('NexStream requires a credential and creates documented URL routes',()=>{
   if(before===undefined)delete process.env.NEXSTREAM_API_KEY;else process.env.NEXSTREAM_API_KEY=before;
  }
 });
-test('VidRift guard is restricted to its player and supports input wake-up',()=>{
+test('Shared inactivity guard supports input wake-up',()=>{
  for(const path of ['windows/assets/vidrift-idle-227.js','app/src/main/assets/vidrift-idle-227.js']){
   const script=fs.readFileSync(path,'utf8');
-  assert.match(script,/location\.hostname!=='embed\.vidrift\.net'/);
+  assert.match(script,/window\.__zeroIdleWake/);
   assert.match(script,/IDLE_MS=3200/);
   assert.match(script,/pointermove/);
   assert.match(script,/video\.paused/);
