@@ -65,9 +65,9 @@ public class LivePlayerActivity extends Activity {
         controlsContainer=row;
         root.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_UP){v.performClick();wakeControls();return true;}return true;});
         video.setOnClickListener(v->wakeControls());setContentView(root);
-        boolean live=getIntent().getBooleanExtra("liveList",true);livePpv=live;String requested=state==null?getIntent().getStringExtra("channelUrl"):state.getString("channelUrl",getIntent().getStringExtra("channelUrl"));
+        boolean live=getIntent().getBooleanExtra("liveList",true);livePpv=live;boolean second=live&&getIntent().getBooleanExtra("ppvSource2",false);String requested=state==null?getIntent().getStringExtra("channelUrl"):state.getString("channelUrl",getIntent().getStringExtra("channelUrl"));
         if(state!=null)playWhenReady=state.getBoolean("playing",true);
-        io.execute(()->{try{List<M3uPlaylist.Channel> list=PlaylistStore.cached(getApplicationContext(),live).channels;int selected=-1;for(int i=0;i<list.size();i++)if(list.get(i).url.equals(requested)){selected=i;break;}final int found=selected;
+        io.execute(()->{try{List<M3uPlaylist.Channel> list=(second?PpvSource2.cached(getApplicationContext()):PlaylistStore.cached(getApplicationContext(),live)).channels;int selected=-1;for(int i=0;i<list.size();i++)if(list.get(i).url.equals(requested)){selected=i;break;}final int found=selected;
             ui.post(()->{if(destroyed)return;if(found<0){status.setText("This channel is no longer in the list. Return and refresh.");buffering.setVisibility(View.GONE);return;}channels=list;index=found;title.setText(channels.get(index).name);if(started)startChannel(true);});
         }catch(Exception error){ui.post(()->{if(!destroyed){status.setText("Channel list unavailable. Return and refresh.");buffering.setVisibility(View.GONE);}});}});
     }

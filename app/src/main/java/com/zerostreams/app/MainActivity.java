@@ -1095,31 +1095,35 @@ public class MainActivity extends Activity {
         if(scroll.getScrollY()+scroll.getHeight()+dp(240)<content.getHeight())return;
         loadingMore=true;pageLoading=true;if(category.equals("Search")){searchPage++;onlineSearch();}else{browsePage++;load();}updatePagingFooter();
     }
+    private boolean ppvSource2=false;
+    private String playlistKey(){return category.equals("LiveTV")&&ppvSource2?"LiveTV2":category;}
+    private void switchPpvSource(boolean second){if(ppvSource2==second)return;ppvSource2=second;channelGroup="All";ui.removeCallbacks(liveRefresh);scroll.scrollTo(0,0);render();loadPlaylist(false);}
     void loadPlaylist(boolean force){
-        if(!playlistTab())return;String section=category;boolean live=section.equals("LiveTV");
+        if(!playlistTab())return;String section=playlistKey();boolean live=category.equals("LiveTV");boolean second=section.equals("LiveTV2");
         PlaylistStore.Snapshot existing=playlists.get(section);
         if(!force&&existing!=null&&(!live||System.currentTimeMillis()-existing.updated<M3uPlaylist.LIVE_TTL)){scheduleLiveRefresh();return;}
         if(!playlistLoading.add(section))return;playlistErrors.remove(section);render();
         io.execute(()->{
             PlaylistStore.Snapshot cached=existing;
-            if(cached==null)try{cached=PlaylistStore.cached(getApplicationContext(),live);}catch(IOException ignored){}
+            if(cached==null)try{cached=second?PpvSource2.cached(getApplicationContext()):PlaylistStore.cached(getApplicationContext(),live);}catch(IOException ignored){}
             final PlaylistStore.Snapshot fallback=cached;
-            if(cached!=null)ui.post(()->{if(isDestroyed())return;playlists.put(section,fallback);if(category.equals(section))render();});
+            if(cached!=null)ui.post(()->{if(isDestroyed())return;playlists.put(section,fallback);if(playlistKey().equals(section))render();});
             try{
-                PlaylistStore.Snapshot result=!force&&cached!=null&&(!live||System.currentTimeMillis()-cached.updated<M3uPlaylist.LIVE_TTL)?cached:PlaylistStore.fetch(getApplicationContext(),live);
-                ui.post(()->{if(isDestroyed())return;playlistLoading.remove(section);playlists.put(section,result);playlistErrors.remove(section);if(category.equals(section)){renderPlaylistPreservingPosition();scheduleLiveRefresh();}});
-            }catch(Exception error){ui.post(()->{if(isDestroyed())return;playlistLoading.remove(section);playlistErrors.put(section,"Refresh unavailable. "+(fallback==null?"Check your connection and try again.":"Showing the last saved channels."));if(category.equals(section)){renderPlaylistPreservingPosition();scheduleLiveRefresh();}});}
+                PlaylistStore.Snapshot result=!force&&cached!=null&&(!live||System.currentTimeMillis()-cached.updated<M3uPlaylist.LIVE_TTL)?cached:(second?PpvSource2.fetch(getApplicationContext()):PlaylistStore.fetch(getApplicationContext(),live));
+                ui.post(()->{if(isDestroyed())return;playlistLoading.remove(section);playlists.put(section,result);playlistErrors.remove(section);if(playlistKey().equals(section)){renderPlaylistPreservingPosition();scheduleLiveRefresh();}});
+            }catch(Exception error){ui.post(()->{if(isDestroyed())return;playlistLoading.remove(section);playlistErrors.put(section,"Refresh unavailable. "+(fallback==null?"Check your connection and try again.":"Showing the last saved channels."));if(playlistKey().equals(section)){renderPlaylistPreservingPosition();scheduleLiveRefresh();}});}
         });
     }
     void scheduleLiveRefresh(){
         ui.removeCallbacks(liveRefresh);if(!foreground||!category.equals("LiveTV"))return;
-        PlaylistStore.Snapshot list=playlists.get("LiveTV");long delay=list==null?60_000:Math.max(60_000,M3uPlaylist.LIVE_TTL-(System.currentTimeMillis()-list.updated));ui.postDelayed(liveRefresh,delay);
+        PlaylistStore.Snapshot list=playlists.get(playlistKey());long delay=list==null?60_000:Math.max(60_000,M3uPlaylist.LIVE_TTL-(System.currentTimeMillis()-list.updated));ui.postDelayed(liveRefresh,delay);
     }
     void renderPlaylistPreservingPosition(){int y=scroll.getScrollY();View focus=getCurrentFocus();String label=focus==null?null:String.valueOf(focus.getContentDescription());render();scroll.post(()->{scroll.scrollTo(0,y);restoreFocus(content,label);});}
     void playlistPage(int token){
-        boolean live=category.equals("LiveTV");String section=category;
+        boolean live=category.equals("LiveTV");String section=playlistKey();
         LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);TextView title=text(live?"Live PPV":"Live TV",BuildConfig.TV?29:26,INK);bold(title);heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button refresh=button(live?"↻ Refresh sports":"↻ Refresh TV",()->loadPlaylist(true));int color=live?Color.rgb(183,59,80):Color.rgb(10,113,94);refresh.setTextColor(Color.WHITE);refresh.setBackground(shape(color,0));refresh.setOnFocusChangeListener((v,f)->v.setBackground(shape(color,f?INK:0)));refresh.setEnabled(!playlistLoading.contains(section));refresh.setEnabled(!sportsLoading);if(sportsLoading)refresh.setText("↻ Refreshing…");heading.addView(refresh,new LinearLayout.LayoutParams(-2,dp(46)));content.addView(heading);space(content,12);
+        if(live){LinearLayout sources=new LinearLayout(this);for(int i=0;i<2;i++){final boolean second=i==1;Button source=button("Source "+(i+1)+(ppvSource2==second?"  ✓":""),()->switchPpvSource(second));source.setContentDescription("Source "+(i+1)+(ppvSource2==second?", selected":""));source.setSelected(ppvSource2==second);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1);if(i==0)lp.setMargins(0,0,dp(8),0);sources.addView(source,lp);}content.addView(sources);space(content,12);}
         PlaylistStore.Snapshot snapshot=playlists.get(section);String problem=playlistErrors.get(section);
         status.setText(playlistLoading.contains(section)?"Refreshing "+(live?"Live PPV":"Live TV")+"…":snapshot==null?"No channels loaded":snapshot.channels.size()+" channels · refreshed "+new java.text.SimpleDateFormat("MMM d, h:mm a",Locale.getDefault()).format(new Date(snapshot.updated)));
         content.addView(text(problem!=null?problem:live?"Live events · catalogue auto-refreshes every hour while this tab is open. Press Refresh anytime for an immediate update.":"Your live TV channels · refresh whenever you need the latest list.",14,problem!=null?Color.rgb(194,88,95):MUTED));space(content,16);
@@ -1130,7 +1134,7 @@ public class MainActivity extends Activity {
         content.addView(button("Sort: "+channelSort+" ▾",()->new AlertDialog.Builder(this).setTitle("Sort channels").setItems(new String[]{"Playlist order","A–Z","Z–A","Group"},(d,n)->{channelSort=new String[]{"Playlist order","A–Z","Z–A","Group"}[n];render();}).show()));space(content,16);Collections.sort(channels,(a,b)->channelSort.equals("A–Z")?a.name.compareToIgnoreCase(b.name):channelSort.equals("Z–A")?b.name.compareToIgnoreCase(a.name):channelSort.equals("Group")?a.group.compareToIgnoreCase(b.group):0);if(channels.isEmpty()){content.addView(text("No matching channels. Try another search or group.",18,INK));return;}
         int columns=BuildConfig.TV?4:getResources().getConfiguration().screenWidthDp>=600?3:2;
         for(int i=0;i<channels.size();i+=columns){LinearLayout row=new LinearLayout(this);for(int c=0;c<columns;c++){LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.setMargins(0,0,dp(c==columns-1?0:12),dp(16));if(i+c>=channels.size()){row.addView(new View(this),cell);continue;}M3uPlaylist.Channel channel=channels.get(i+c);
-            LinearLayout tile=column();tile.setPadding(dp(12),dp(12),dp(12),dp(12));tile.setBackground(shape(SURFACE,0));tile.setFocusable(true);tile.setClickable(true);tile.setContentDescription("Play "+channel.name);tile.setOnFocusChangeListener((v,f)->v.setBackground(shape(SURFACE,f?ACCENT:0)));tile.setOnClickListener(v->startActivity(new Intent(this,LivePlayerActivity.class).putExtra("liveList",live).putExtra("channelUrl",channel.url).putExtra("channelName",channel.name)));
+            LinearLayout tile=column();tile.setPadding(dp(12),dp(12),dp(12),dp(12));tile.setBackground(shape(SURFACE,0));tile.setFocusable(true);tile.setClickable(true);tile.setContentDescription("Play "+channel.name);tile.setOnFocusChangeListener((v,f)->v.setBackground(shape(SURFACE,f?ACCENT:0)));tile.setOnClickListener(v->startActivity(new Intent(this,LivePlayerActivity.class).putExtra("liveList",live).putExtra("ppvSource2",section.equals("LiveTV2")).putExtra("channelUrl",channel.url).putExtra("channelName",channel.name)));
             FrameLayout artwork=new FrameLayout(this);ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setPadding(dp(8),dp(8),dp(8),dp(8));logo.setImageResource(R.drawable.ic_zero);artwork.addView(logo,new FrameLayout.LayoutParams(-1,-1));if(!channel.logo.isEmpty())picture(channel.logo,logo,token);LinearLayout streamBadges=new LinearLayout(this);streamBadges.setOrientation(LinearLayout.HORIZONTAL);streamBadges.setGravity(Gravity.CENTER_VERTICAL);streamBadges.setFocusable(false);streamBadges.setClickable(false);
             if(channel.streamStatus.equals("verified")){TextView liveBadge=text("LIVE",10,Color.WHITE);bold(liveBadge);liveBadge.setPadding(dp(5),dp(3),dp(5),dp(3));liveBadge.setBackground(shape(Color.rgb(191,38,55),0));liveBadge.setFocusable(false);liveBadge.setClickable(false);streamBadges.addView(liveBadge);}
             String streamLabel=channel.streamStatus.equals("verified")?"VERIFIED":channel.streamStatus.equals("reachable")?"REACHABLE":"UNVERIFIED";
