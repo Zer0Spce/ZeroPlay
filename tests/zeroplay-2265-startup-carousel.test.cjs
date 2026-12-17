@@ -5,13 +5,15 @@ test('Native popular carousel caches last results and fetches fresh TMDB at star
  const app=read('app/src/main/java/com/zerostreams/app/MainActivity.java');
  const api=read('app/src/main/java/com/zerostreams/app/ContentApi.java');
  assert.ok(app.includes('ready=true;load();if(category.equals("Home"))primePopularCarousel()'));
- assert.ok(app.includes('CatalogDiskCache.load(this,"carousel:tmdb-popular")'));
- assert.ok(app.includes('CatalogDiskCache.save(this,"carousel:tmdb-popular",ready)'));
+ assert.ok(app.includes('CatalogDiskCache.load(this,"carousel:tmdb-hollywood-movie-tv-v1")'));
+ assert.ok(app.includes('CatalogDiskCache.save(this,"carousel:tmdb-hollywood-movie-tv-v1",ready)'));
  assert.ok(app.includes('ensureCarouselSource("popular")'));
  assert.ok(app.includes('carouselSourceCycles.remove("popular")'));
  assert.ok(app.includes('// Keep the existing home visible; reload TMDB Popular on launcher reopen.'));
  assert.ok(api.includes('mode.equals("popular")'));
- assert.ok(api.includes('path="/movie/popular"'));
+ assert.ok(api.includes('tmdb("/discover/movie",key,hollywood)'));
+ assert.ok(api.includes('tmdb("/discover/tv",key,hollywood)'));
+ assert.ok(api.includes('with_origin_country=US&with_original_language=en'));
 });
 test('TV, mobile, and Windows hero never request provider logos or display Refresh Picks',()=>{
  const main=read('app/src/main/java/com/zerostreams/app/MainActivity.java');
@@ -22,15 +24,15 @@ test('TV, mobile, and Windows hero never request provider logos or display Refre
  for(const body of [mainHero,tv,deskHero])for(const removed of ['Refresh picks','providerBadge','showVerifiedStreamingSource','hero-provider-logo'])assert.ok(!body.includes(removed),removed);
  assert.ok(!html.includes('data-fresh-picks'));
  assert.ok(main.includes('String carouselEyebrow(){return "WHAT\u0027S POPULAR ON TMDB";}'));
- assert.ok(deskHero.includes('POPULAR ON TMDB'));
+ assert.ok(deskHero.includes('HOLLYWOOD MOVIES & SERIES'));
 });
 test('Windows Popular loads before slower shelves and avoids provider-specific discovery requests',()=>{
  const app=read('windows/ui/app.js'),home=read('windows/ui/fresh-home.js');
  assert.ok(app.includes("popular:['/movie/popular','movie']"));
  assert.ok(app.includes("const popularPromise=api('/movie/popular'"));
- assert.ok(app.includes("const earlyPopular=await popularPromise"));
+ assert.ok(app.includes("const earlyFeatured=await featuredPromise"));
  assert.ok(app.includes("const results=await resultsPromise"));
- assert.ok(home.includes("selected.hero=(base.popular||[])"));
+ assert.ok(home.includes("const featuredMovies=(pools.featuredMovies||[])")&&home.includes("const featuredSeries=(pools.featuredSeries||[])"));
  assert.ok(!home.includes('ZeroStreamingCarousel.providers('));
  assert.ok(!home.includes('ZeroStreamingCarousel.topTen('));
 });

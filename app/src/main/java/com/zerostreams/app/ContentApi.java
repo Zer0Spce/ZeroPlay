@@ -64,7 +64,33 @@ final class ContentApi {
     }
     static JSONObject searchPageData(String query,String key,int page) throws Exception {return tmdb("/search/multi",key,"&query="+URLEncoder.encode(query.trim(),"UTF-8")+"&include_adult=false&page="+page);}
     static JSONObject browsePageData(String key,String section,int page) throws Exception {return tmdb(section.equals("Series")?"/tv/popular":"/movie/popular",key,"&page="+page);}
-    static List<Catalog.Item> carouselItems(String key,String mode) throws Exception {if(mode.equals("streaming"))return StreamingTopTen.load(key,System.currentTimeMillis());String path,media;if(mode.equals("recommended")){path="/movie/top_rated";media="movie";}else if(mode.equals("popular")){path="/movie/popular";media="movie";}else if(mode.equals("now")){path="/movie/now_playing";media="movie";}else if(mode.equals("top")){path="/trending/all/week";media="";}else return new ArrayList<>();return tmdbRows(tmdb(path,key,"&page=1").getJSONArray("results"),media,false);}
+    static List<Catalog.Item> carouselItems(String key,String mode) throws Exception {
+        if(mode.equals("streaming"))return StreamingTopTen.load(key,System.currentTimeMillis());
+        if(mode.equals("popular")){
+            String hollywood="&include_adult=false&with_original_language=en&with_origin_country=US&sort_by=popularity.desc&page=1";
+            List<Catalog.Item> movies=tmdbRows(tmdb("/discover/movie",key,hollywood).getJSONArray("results"),"movie",false);
+            List<Catalog.Item> series=tmdbRows(tmdb("/discover/tv",key,hollywood).getJSONArray("results"),"tv",false);
+            List<Catalog.Item> picks=new ArrayList<>();
+            for(int i=0;i<Math.max(movies.size(),series.size());i++){
+                if(i<movies.size()&&hollywoodCarouselItem(movies.get(i)))picks.add(movies.get(i));
+                if(i<series.size()&&hollywoodCarouselItem(series.get(i)))picks.add(series.get(i));
+            }
+            return picks;
+        }
+        String path,media;
+        if(mode.equals("recommended")){path="/movie/top_rated";media="movie";}
+        else if(mode.equals("now")){path="/movie/now_playing";media="movie";}
+        else if(mode.equals("top")){path="/trending/all/week";media="";}
+        else return new ArrayList<>();
+        return tmdbRows(tmdb(path,key,"&page=1").getJSONArray("results"),media,false);
+    }
+    static boolean hollywoodCarouselItem(Catalog.Item item){
+        if(item==null||!item.raw.optString("originalLanguage").equals("en"))return false;
+        JSONArray countries=item.raw.optJSONArray("originCountry");
+        if(countries==null||countries.length()==0)return true; // Discover already filters with_origin_country=US.
+        for(int i=0;i<countries.length();i++)if("US".equals(countries.optString(i)))return true;
+        return false;
+    }
     static String providerSortParam(String type,String sort){
         if(!type.equals("movie")&&!type.equals("tv"))throw new IllegalArgumentException("Invalid media type");
         if("new".equals(sort))return type.equals("tv")?"first_air_date.desc":"primary_release_date.desc";

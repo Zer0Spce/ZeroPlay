@@ -14,7 +14,7 @@ test('Featured carousel shows TMDB popular titles without provider logos',()=>{
  assert.ok(android.includes('String carouselSource(){return "popular";}'));
  assert.ok(android.includes('status.setVisibility(View.GONE)'));
  const hero=windows.slice(windows.indexOf('function hero(){'),windows.indexOf('function watchlistHome(){'));
- assert.ok(hero.includes('POPULAR ON TMDB'));
+ assert.ok(hero.includes('HOLLYWOOD MOVIES & SERIES'));
  assert.ok(!hero.includes('hero-provider-logo'));
  assert.ok(!hero.includes('data-fresh-picks'));
 });

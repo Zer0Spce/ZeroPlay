@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 
-test('website is labeled as ZeroPlay 2.2.7.5 Web',()=>{
+test('website is labeled as ZeroPlay 2.2.7.6 Web',()=>{
   const html=read('web/public/index.html');
   const browser=read('web/public/browser.js');
   assert.match(html,/ZeroPlay 2\.2\.7\.1/);

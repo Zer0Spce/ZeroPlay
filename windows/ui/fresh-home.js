@@ -45,6 +45,8 @@ async function gather(load,state,loadProviderCatalog){
   const tasks=[
     ['vod','/discover/movie',{...vodFilter,page:1},'movie'],
     ['vod','/discover/movie',{...vodFilter,page:page(2,3)},'movie'],
+    ['featuredMovies','/discover/movie',{...hollywood,sort_by:'popularity.desc',page:page(1,6)},'movie'],
+    ['featuredSeries','/discover/tv',{...hollywood,sort_by:'popularity.desc',page:page(1,6)},'tv'],
     ['day','/trending/all/day',{},null],
     ['trending','/trending/all/week',{page:page(2,5)},null],
     ['popular','/discover/movie',{...hollywood,'primary_release_date.gte':daysAgo(850),
@@ -85,8 +87,16 @@ function prepare(base,additions,state){
     favorites:state.favorites||[],notInterested:state.notInterested||[],
     carouselSource:'popular'
   });
-  // The hero is TMDB /movie/popular in TMDB's order, not streaming curation.
-  selected.hero=(base.popular||[]).filter(item=>item&&item.type==='movie'&&item.backdrop).slice(0,10);
+  // Mix only US-origin, English-language movie and TV results in the featured carousel.
+  const featuredMovies=(pools.featuredMovies||[]).filter(item=>item&&item.type==='movie'&&item.backdrop&&
+    item.originalLanguage==='en'&&(!Array.isArray(item.originCountry)||item.originCountry.length===0||item.originCountry.includes('US')));
+  const featuredSeries=(pools.featuredSeries||[]).filter(item=>item&&item.type==='tv'&&item.backdrop&&
+    item.originalLanguage==='en'&&(!Array.isArray(item.originCountry)||item.originCountry.length===0||item.originCountry.includes('US')));
+  selected.hero=[];
+  for(let i=0;i<Math.max(featuredMovies.length,featuredSeries.length)&&selected.hero.length<10;i++){
+    if(featuredMovies[i])selected.hero.push(featuredMovies[i]);
+    if(featuredSeries[i]&&selected.hero.length<10)selected.hero.push(featuredSeries[i]);
+  }
   const seen=engine.prune(getJSON(PREFIX+additions.profile+':seen',{}));
   for(const k of selected.used)seen[k]=Date.now();
   put(PREFIX+additions.profile+':seen',seen);

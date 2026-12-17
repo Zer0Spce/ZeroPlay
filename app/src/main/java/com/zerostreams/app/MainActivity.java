@@ -249,35 +249,6 @@ public class MainActivity extends Activity {
         browse=new ArrayList<>();
         load();
     }
-    void homeAdBlockingSwitch(){
-        // Local ZeroPlay WebView filtering only; NOT a device-wide VPN.
-        LinearLayout row=new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16),dp(8),dp(16),dp(8));
-        row.setBackground(shape(SURFACE,12));
-        LinearLayout labels=new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title=text("Block player ads",BuildConfig.TV?18:16,INK);
-        bold(title);
-        labels.addView(title);
-        labels.addView(text("ZeroPlay player only · May not block every ad",BuildConfig.TV?12:11,MUTED));
-        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        Switch toggle=new Switch(this);
-        toggle.setText(prefs.getBoolean("blockAds",true)?"ON":"OFF");
-        toggle.setTextColor(INK);
-        toggle.setChecked(prefs.getBoolean("blockAds",true));
-        toggle.setContentDescription("Block ads in ZeroPlay player");
-        toggle.setMinimumHeight(dp(BuildConfig.TV?52:44));
-        toggle.setOnCheckedChangeListener((button,enabled)->{
-            prefs.edit().putBoolean("blockAds",enabled).apply();
-            toggle.setText(enabled?"ON":"OFF");
-            Toast.makeText(this,enabled?"Player ad blocking enabled":"Player ad blocking disabled",Toast.LENGTH_SHORT).show();
-        });
-        row.addView(toggle);
-        content.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        space(content,BuildConfig.TV?16:12);
-    }
     void renderHome22(List<Catalog.Item> rows,int token){
         // Apply the new requested default homepage preset only once.
         if(!prefs.getBoolean("discoveryVODPreset2258",false)){
@@ -286,9 +257,7 @@ public class MainActivity extends Activity {
                 "thrillers","recent","different","classics","providers","now");
             prefs.edit().putStringSet("homePanels",enabled).putBoolean("discoveryVODPreset2258",true).apply();
         }
-        // Android TV: keep ad filtering on but do not place its toggle above Home.
-        // Users can still configure it under Settings > Player.
-        if(!BuildConfig.TV)homeAdBlockingSwitch();
+        // Player ad filtering stays enabled by default; no ad-blocking toggle is shown on mobile Home.
         List<Catalog.Item> clean=Zero22.visible(prefs,rows),resumes=continuing(),
             movies=new ArrayList<>(),shows=new ArrayList<>(),
             upcoming=new ArrayList<>(),trending=new ArrayList<>(),
@@ -574,7 +543,7 @@ public class MainActivity extends Activity {
     String carouselEyebrow(){return "WHAT'S POPULAR ON TMDB";}
     // Show the prior TMDB Popular result instantly, then refresh it each launch.
     void primePopularCarousel(){
-        List<Catalog.Item> cached=CatalogDiskCache.load(this,"carousel:tmdb-popular");
+        List<Catalog.Item> cached=CatalogDiskCache.load(this,"carousel:tmdb-hollywood-movie-tv-v1");
         if(!cached.isEmpty()){
             carouselSourceCache.put("popular",cached);
             if(catalog.isEmpty())catalog=new ArrayList<>(cached);
@@ -596,7 +565,7 @@ public class MainActivity extends Activity {
                 }else loaded=ContentApi.carouselItems(key,mode);
             }catch(Exception ignored){}
             List<Catalog.Item> ready=loaded;
-            if(mode.equals("popular")&&!ready.isEmpty())CatalogDiskCache.save(this,"carousel:tmdb-popular",ready);
+            if(mode.equals("popular")&&!ready.isEmpty())CatalogDiskCache.save(this,"carousel:tmdb-hollywood-movie-tv-v1",ready);
             ui.post(()->{
                 carouselSourceLoading.remove(mode);
                 List<Catalog.Item> selected=ready.isEmpty()?carouselSourceCache.getOrDefault(mode,ready):ready;
@@ -626,7 +595,7 @@ public class MainActivity extends Activity {
         }else{
             List<Catalog.Item> cached=carouselSourceCache.get(mode);
             if(cached!=null)source.addAll(cached);
-            if(source.isEmpty()&&mode.equals("popular"))for(Catalog.Item item:all)if(item.type.equals("movie")&&item.raw.optBoolean("popular"))source.add(item);
+            
             if(cached==null||carouselSourceCycles.getOrDefault(mode,-1L)!=System.currentTimeMillis()/21600000L)ensureCarouselSource(mode);
         }
         LinkedHashMap<String,Catalog.Item> unique=new LinkedHashMap<>();
@@ -785,7 +754,7 @@ public class MainActivity extends Activity {
         content.addView(tools);space(content,12);
     }
     void carousel(List<Catalog.Item> all,int token){
-        List<Catalog.Item> picks=carouselSourceItems(all);if(picks.isEmpty()){content.addView(text("TMDB Popular movies are temporarily unavailable. Check your TMDB connection.",14,MUTED));return;}
+        List<Catalog.Item> picks=carouselSourceItems(all);if(picks.isEmpty()){content.addView(text("Hollywood movies and TV series are temporarily unavailable. Check your TMDB connection.",14,MUTED));return;}
         heroIndex=heroIndex%picks.size();FrameLayout hero=new FrameLayout(this);hero.setBackground(shape(SURFACE,0));hero.setClipToOutline(!flixLayout());
         ImageView art=new ImageView(this);art.setScaleType(ImageView.ScaleType.CENTER_CROP);hero.addView(art,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this);shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{tint(0xF5),tint(0xB8),tint(0x68)}));hero.addView(shade,new FrameLayout.LayoutParams(-1,-1));

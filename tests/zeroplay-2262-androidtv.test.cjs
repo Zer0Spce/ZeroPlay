@@ -20,7 +20,7 @@ test('Android TV Continue Watching reads playback history and is pinned when res
 test('TMDB Popular replaces streaming source and removes Refresh Picks',()=>{
  const a=read('app/src/main/java/com/zerostreams/app/MainActivity.java');
  assert.ok(a.includes('String carouselSource(){return "popular";}'));
- assert.ok(a.includes('CatalogDiskCache.load(this,"carousel:tmdb-popular")'));
+ assert.ok(a.includes('CatalogDiskCache.load(this,"carousel:tmdb-hollywood-movie-tv-v1")'));
  assert.ok(!a.includes('Button refreshPicks=button'));
 });
 test('Windows UI and movie/provider functionality remain untouched',()=>{
