@@ -21,7 +21,10 @@ final class AdBlockRules {
 
     /** Provider/player/CDN hosts protected from future filtering mistakes. */
     private static final String[] PROVIDER_ALLOWLIST={
-        "vidstuck.cc", "zxcstream.cc", "embedwave.cc", "vidsrc.sh",
+        "vidstuck.cc", "vidstuck.st", "zxcstream.cc", "embedwave.cc", "vidsrc.sh",
+        "vidrock.to", "vidnest.fun", "embed.vidrift.net", "api.codespecters.com",
+        "embedmaster.link", "vidfast.vc", "vaplayer.ru", "mapple.fun",
+        "vidly.pro", "vidcore.org", "www.chillflix.pw",
         "cloudflarestream.com", "videodelivery.net",
         "cloudfront.net", "akamaized.net", "akamaihd.net", "fastly.net",
         "b-cdn.net", "cdn77.org", "googlevideo.com", "r2.dev",
@@ -34,7 +37,8 @@ final class AdBlockRules {
     private static final class ExternalRule {
         final java.util.regex.Pattern pattern;
         final String raw;
-        ExternalRule(java.util.regex.Pattern pattern,String raw){this.pattern=pattern;this.raw=raw;}
+        final boolean pathSpecific;
+        ExternalRule(java.util.regex.Pattern pattern,String raw,boolean pathSpecific){this.pattern=pattern;this.raw=raw;this.pathSpecific=pathSpecific;}
         boolean matches(String url){return pattern.matcher(url).find();}
     }
 
@@ -74,12 +78,13 @@ final class AdBlockRules {
         final java.net.URI uri;
         try{uri=new java.net.URI(address);}catch(Exception ignored){return false;}
         String host=normalize(uri.getHost());
-        if(host.isEmpty()||providerAllowed(host))return false;
-        if(blocks(host))return true;
+        if(host.isEmpty())return false;
+        boolean protectedHost=providerAllowed(host);
+        if(!protectedHost&&blocks(host))return true;
         List<ExternalRule> exceptions=externalExceptions;
         for(ExternalRule rule:exceptions)if(rule.matches(address))return false;
         List<ExternalRule> filters=externalBlocks;
-        for(ExternalRule rule:filters)if(rule.matches(address)){
+        for(ExternalRule rule:filters)if((!protectedHost||rule.pathSpecific)&&rule.matches(address)){
             synchronized(AdBlockRules.class){if(observer!=null)observer.onBlocked(host,"easylist:"+rule.raw);}
             return true;
         }
@@ -102,7 +107,7 @@ final class AdBlockRules {
             java.util.regex.Pattern pattern=compileExternal(line);
             if(pattern==null)continue;
             List<ExternalRule> target=exception?exceptions:blocks;
-            if(target.size()<(exception?2500:10000))target.add(new ExternalRule(pattern,raw.trim()));
+            if(target.size()<(exception?2500:10000))target.add(new ExternalRule(pattern,raw.trim(),line.indexOf('/')>=0));
         }
         if(blocks.size()<25)return false;
         externalBlocks=Collections.unmodifiableList(blocks);
