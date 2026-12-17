@@ -1,6 +1,6 @@
 # ZeroPlay website
 
-**Current website version: ZeroPlay 2.2 Web.**
+**Current website version: ZeroPlay 2.2.7.5 Web.**
 
 Responsive movie/TV website using the same core discovery experience as ZeroPlay. The website intentionally does **not** include Live TV, PPV / Sports, or Live Sports.
 

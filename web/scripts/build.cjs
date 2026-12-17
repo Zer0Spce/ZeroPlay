@@ -26,4 +26,4 @@ const sources=require(path.join(publicDir,'playback-sources.js'));
 for(const origin of frames){
   if(!sources.trusted(origin)&&!['https://www.youtube.com','https://www.youtube-nocookie.com'].includes(origin))throw Error('Unexpected website frame origin: '+origin);
 }
-console.log('ZeroPlay 2.2.5.9 website ready for deployment. Configure TMDB_API_KEY in the hosting platform environment.');
+console.log('ZeroPlay 2.2.7.5 website ready for deployment. Configure TMDB_API_KEY in the hosting platform environment.');
