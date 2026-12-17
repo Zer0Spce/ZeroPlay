@@ -8,9 +8,8 @@ let submittedQuery='',pageBusy=false,pageTotal=1,pageError=false,loadedKeys=new 
 let peopleResults=[],quickItem=null;const viewSnapshots=new Map();let catalogFilters={movie:{},tv:{}};try{catalogFilters=JSON.parse(localStorage.getItem('zero-catalog-filters')||JSON.stringify(catalogFilters));}catch{}
 
 const playlistTab=()=>category==='LiveTV'||category==='IPTV';
-let ppvSource2=false;
-const playlistSection=()=>category==='LiveTV'&&ppvSource2?'LiveTV2':category;
-function ppvSourceControls(){return category==='LiveTV'?'<div class="section-head" role="group" aria-label="PPV sources"><button data-ppv-source="1" aria-pressed="'+(!ppvSource2)+'">Source 1'+(!ppvSource2?' ✓':'')+'</button><button data-ppv-source="2" aria-pressed="'+ppvSource2+'">Source 2'+(ppvSource2?' ✓':'')+'</button></div>':'';}
+const playlistSection=()=>category;
+function ppvSourceControls(){return '';}
 const categoryLanguages={"-101": "ja", "-102": "ko", "-103": "tl", "-104": "fr", "-105": "es", "-106": "hi"};
 let genreType='movie',genreId,genreName;
 let titleSort='Featured',channelSort='Playlist order',sportsSort='Schedule';
@@ -326,7 +325,7 @@ document.addEventListener('click',async event=>{const target=event.target.closes
   if(target.dataset.person){await personPage(Number(target.dataset.person),target.dataset.personName||'Person');return;}if(target.dataset.collectionId){await collectionPage(Number(target.dataset.collectionId),target.dataset.collectionName||'Collection');return;}if(target.dataset.panelMove){moveHomePanel(target.dataset.panelId,target.dataset.panelMove==='up'?-1:1);panelSettings();return;}if(target.dataset.quick){await runQuick(target.dataset.quick);return;}  if(target.classList.contains('brand')){event.preventDefault();await navigate('Home');return;}
   if(target.dataset.favoriteChannel!==undefined){await window.zero.channelFavorite(category,Number(target.dataset.favoriteChannel));await renderPlaylist();return;}
   if(target.dataset.sportsEvent!==undefined){await window.zero.sportsPlay(target.dataset.sportsEvent,Number(target.dataset.sportsSource));return;}
-  if(target.dataset.ppvSource!==undefined&&category==='LiveTV'){const second=target.dataset.ppvSource==='2';if(second!==ppvSource2){ppvSource2=second;channelGroup='All';$('#content').innerHTML=ppvSourceControls()+'<p>Loading channels…</p>';window.scrollTo(0,0);await renderPlaylist();}return;}
+  
   if(target.dataset.channel!==undefined){await window.zero.livePlay(playlistSection(),Number(target.dataset.channel));return;}
   if(target.dataset.nav){await navigate(target.dataset.nav);return;}
   if(target.dataset.detail){const item=titles.get(target.dataset.detail);if(item)await details(item);return;}
