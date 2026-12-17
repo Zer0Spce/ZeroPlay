@@ -37,7 +37,7 @@ public class PersonFilmographyActivity extends Activity {
         Button back=button("‹ Back");back.setOnClickListener(v->finish());header.addView(back,new LinearLayout.LayoutParams(-2,dp(46)));
         LinearLayout heading=new LinearLayout(this);heading.setOrientation(LinearLayout.VERTICAL);heading.setPadding(dp(16),0,0,0);
         TextView name=text(personName==null||personName.trim().isEmpty()?"Filmography":personName,BuildConfig.TV?30:25,ink);name.setTypeface(null,Typeface.BOLD);heading.addView(name);
-        heading.addView(text("Movies & TV series · TMDB combined credits",12,muted));header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));page.addView(header);
+        heading.addView(text("Movie credits · TMDB",12,muted));header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));page.addView(header);
         ScrollView scroll=new ScrollView(this);content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(0,dp(18),0,dp(24));content.addView(text("Loading filmography…",15,muted));scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));setContentView(page);
         final String displayName=personName==null?"":personName;load(personId,displayName);
     }
@@ -63,7 +63,7 @@ public class PersonFilmographyActivity extends Activity {
     }
 
     private void render(List<Catalog.Item> rows,String personName){
-        if(isDestroyed())return;content.removeAllViews();if(rows.isEmpty()){content.addView(text("No movie or TV credits found for "+personName+".",15,muted));return;}
+        if(isDestroyed())return;content.removeAllViews();if(rows.isEmpty()){content.addView(text("No movie credits found for "+personName+".",15,muted));return;}
         TextView count=text(rows.size()+" titles",13,muted);content.addView(count);View gap=new View(this);content.addView(gap,new LinearLayout.LayoutParams(1,dp(12)));
         int columns=BuildConfig.TV?5:(getResources().getConfiguration().screenWidthDp>=600?4:2);
         for(int i=0;i<rows.size();i+=columns){LinearLayout line=new LinearLayout(this);for(int c=0;c<columns;c++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(c==columns-1?0:12),dp(16));if(i+c>=rows.size()){line.addView(new View(this),lp);continue;}line.addView(creditCard(rows.get(i+c)),lp);}content.addView(line);}
