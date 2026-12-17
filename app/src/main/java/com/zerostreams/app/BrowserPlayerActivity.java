@@ -38,6 +38,7 @@ public class BrowserPlayerActivity extends Activity {
         if(address==null||!address.startsWith("https://")){finish();return;}
         tvPlayer=BuildConfig.TV&&!reader;liteTvPlayer=BuildConfig.TV&&BuildConfig.LITE&&!reader;prefs=getSharedPreferences("zero",MODE_PRIVATE);currentAddress=address;vidlyPlayback=VidlyBackPolicy.isVidlyHost(Uri.parse(address).getHost());navigationMode=tvPlayer&&!liteTvPlayer?TvSourceNavigation.effective(prefs,currentProvider()):TvSourceNavigation.global(prefs);
         blockAds=!reader&&prefs.getBoolean("blockAds",true);
+        if(blockAds)AndroidAdBlockUpdater.refresh(getApplicationContext());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         LinearLayout root=new LinearLayout(this);
@@ -113,10 +114,10 @@ public class BrowserPlayerActivity extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
                 if(tvPlayer&&request.isForMainFrame()&&request.hasGesture()&&java.util.Arrays.asList("vidstuck.st","zxcstream.cc","embedwave.cc","vidsrc.sh","vidrock.to","vidnest.fun","embed.vidrift.net","api.codespecters.com","embedmaster.link","vidfast.vc","vaplayer.ru","mapple.fun","vidly.pro","vidcore.org","www.chillflix.pw").contains(request.getUrl().getHost())&&!("zxcstream.cc".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/player/"):(java.util.Arrays.asList("vidrock.to","vidnest.fun","vidfast.vc","vidly.pro").contains(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):("mapple.fun".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).startsWith("/watch/"):("embedmaster.link".equals(request.getUrl().getHost())?String.valueOf(request.getUrl().getPath()).matches("/(movie|tv)/.*"):String.valueOf(request.getUrl().getPath()).startsWith("/embed/")))))){confirmExit();return true;}
-                return (blockAds&&AdBlockRules.blocks(request.getUrl().getHost())) || !"https".equals(request.getUrl().getScheme()) || (request.isForMainFrame()&&!PlaybackSources.trusted(request.getUrl().toString()));
+                return (blockAds&&AdBlockRules.blocksUrl(request.getUrl().toString())) || !"https".equals(request.getUrl().getScheme()) || (request.isForMainFrame()&&!PlaybackSources.trusted(request.getUrl().toString()));
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest request){
-                if(blockAds&&!request.isForMainFrame()&&AdBlockRules.blocks(request.getUrl().getHost()))return new WebResourceResponse("text/plain","UTF-8",new java.io.ByteArrayInputStream(new byte[0]));
+                if(blockAds&&AdBlockRules.blocksUrl(request.getUrl().toString()))return new WebResourceResponse("text/plain","UTF-8",new java.io.ByteArrayInputStream(new byte[0]));
                 return null;
             }
             @Override public void onPageFinished(WebView v,String url){
