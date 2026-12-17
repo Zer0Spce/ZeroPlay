@@ -10,6 +10,11 @@ on:
       - '.github/workflows/release-2.2.7.5.yml'
       - 'docs/releases/v2.2.7.5.md'
       - 'tests/live-ppv-dual-source-2273.test.cjs'
+      - 'tests/PlayerRulesTest.java'
+      - 'app/src/main/java/com/zerostreams/app/AdBlockRules.java'
+      - 'app/src/main/java/com/zerostreams/app/AndroidAdBlockUpdater.java'
+      - 'app/src/main/java/com/zerostreams/app/BrowserPlayerActivity.java'
+      - 'docs/android-adblocking.md'
   workflow_dispatch:
 
 permissions:
