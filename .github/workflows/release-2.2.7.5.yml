@@ -1,4 +1,4 @@
-name: ZeroPlay 2.2.7.5 — Live PPV Source 2 Removal and Movie Credits
+name: ZeroPlay 2.2.7.5 — Android Ad-Blocking Improvements
 # Restore MappleTV v2.2.6.7 integration and reset VidStuck as default.
 # v2.2.7.5 CI: validate MappleTV-specific overlay cleanup and inactivity behavior across Android and Windows.
 # Revalidated both isolated QA and established signed production Android app IDs.
@@ -375,5 +375,5 @@ jobs:
           fi
           gh release create v2.2.7.5 release-assets/*.apk release-assets/*.zip release-assets/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'ZeroPlay v2.2.7.5 — Live PPV Source 2 Removal and Movie Credits' \
+            --title 'ZeroPlay v2.2.7.5 — Android Ad-Blocking Improvements' \
             --notes-file docs/releases/v2.2.7.5.md --latest
