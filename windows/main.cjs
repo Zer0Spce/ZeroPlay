@@ -55,7 +55,7 @@ function bestSource(fallback='vidstuck'){
 function persist(){const temp=file+'.tmp';fs.writeFileSync(temp,JSON.stringify(state));fs.renameSync(temp,file);}
 function key(){if(state.customKey&&safeStorage.isEncryptionAvailable())try{return safeStorage.decryptString(Buffer.from(state.customKey,'base64'));}catch{}return config.tmdbKey||process.env.TMDB_API_KEY||'';}
 function torrentSearchSettingsConfig(){let key='';try{if(state.torrentSearchSettingsKey&&safeStorage.isEncryptionAvailable())key=safeStorage.decryptString(Buffer.from(state.torrentSearchSettingsKey,'base64'));}catch{}return {...state.settings.torrentSearchSettings,key};}
-function snapshot(){if(state.settings.rawcastPlayback!==true&&state.settings.source==='rawcast')state.settings.source='vidstuck';const {customKey,rawcastKey:secret,torrentSearchSettingsKey:privateTspSearchProvider,...publicState}=state;return {...publicState,torrentSearchSettings:{...state.settings.torrentSearchSettings,saved:!!privateTspSearchProvider},themes,rawcast:{hasKey:!!rawcastKey(),saved:!!secret,masked:secret?'rc_live_••••••••••••':''},hasKey:!!key(),version:versions.publicVersion(app.getVersion())};}
+function snapshot(){if(state.settings.source==='nexstream')state.settings.source='vidstuck';if(state.settings.rawcastPlayback!==true&&state.settings.source==='rawcast')state.settings.source='vidstuck';const {customKey,rawcastKey:secret,torrentSearchSettingsKey:privateTspSearchProvider,...publicState}=state;return {...publicState,torrentSearchSettings:{...state.settings.torrentSearchSettings,saved:!!privateTspSearchProvider},themes,rawcast:{hasKey:!!rawcastKey(),saved:!!secret,masked:secret?'rc_live_••••••••••••':''},hasKey:!!key(),version:versions.publicVersion(app.getVersion())};}
 function trusted(event){if(event.sender!==main?.webContents||event.senderFrame?.url!==uiURL)throw Error('Untrusted request');}
 function playerOrigin(url){return sources.trusted(url);}
 async function api(route,params={}){
@@ -113,7 +113,7 @@ function closePlayer(){
   if(main&&!main.isDestroyed()){main.setTitle('ZeroPlay');main.webContents.focus();refresh();}
 }
 async function openPlayer(value,selected,fixture,prepare=false,sourceOverride,recovering=false){
-  value=core.cleanItem(value);let requestedSource=["vidstuck","zxcstream","embedwave","vidsrc-sh","vidrock","vidnest","vidrift","nexstream","embedmaster","vidfast","vidapi","mappletv","vidly","vidcore","chillflix","rawcast"].includes(sourceOverride)?sourceOverride:(state.settings.source||"vidstuck");if(!sourceOverride&&state.settings.autoBestSource===true)requestedSource=bestSource(requestedSource);const playbackSource=requestedSource==="rawcast"&&state.settings.rawcastPlayback!==true?"vidstuck":requestedSource;currentPlaybackSource=playbackSource;sourceRecoveryAttempted=recovering;lastVerifiedPlaybackKey='';const playerLoadStarted=Date.now();const saved=state.positions[core.key(value)];let position=selected?core.episode(selected):saved||{};
+  value=core.cleanItem(value);let requestedSource=["vidstuck","zxcstream","embedwave","vidsrc-sh","vidrock","vidnest","vidrift","embedmaster","vidfast","vidapi","mappletv","vidly","vidcore","chillflix","rawcast"].includes(sourceOverride)?sourceOverride:(state.settings.source||"vidstuck");if(!sourceOverride&&state.settings.autoBestSource===true)requestedSource=bestSource(requestedSource);const playbackSource=requestedSource==="rawcast"&&state.settings.rawcastPlayback!==true?"vidstuck":requestedSource;currentPlaybackSource=playbackSource;sourceRecoveryAttempted=recovering;lastVerifiedPlaybackKey='';const playerLoadStarted=Date.now();const saved=state.positions[core.key(value)];let position=selected?core.episode(selected):saved||{};
   if(selected&&saved&&saved.season===position.season&&saved.episode===position.episode)position=saved;
   if(playbackSource==='rawcast'&&state.settings.rawcastPlayback===true&&!fixture){if(!rawcastKey())throw Error('RawCast key required. Enable RawCast and add your key in Settings. Streaming uses your limited API quota.');const media=await rawcast.stream(value,core.episode(position));await openLive('RawCast',0,{name:value.title,...media,headers:{},vod:true,rawcastItem:value,rawcastEpisode:core.episode(position),start:position.timestamp||0});current=value;core.record(state,value,position);persist();refresh();return;}
   closePlayer();
@@ -326,8 +326,31 @@ app.whenReady().then(async()=>{
     try{
       const result=await main.webContents.executeJavaScript(
         'window.zero.state().then(data=>({version:data.version,rail:!!document.querySelector(\'[data-nav="Home"]\'),status:!!document.querySelector(\'#status\')}))');
-      if(!(/^2\.2\.7\.2$/.test(result.version)||/^2\.2\.7\.4$/.test(result.version)||/^2\.2\.7\.5$/.test(result.version)||/^2\.2\.7\.6$/.test(result.version)||/^2\.2\.7\.7$/.test(result.version))||!result.rail||!result.status)
+      if(!(/^2\.2\.7\.2$/.test(result.version)||/^2\.2\.7\.4$/.test(result.version)||/^2\.2\.7\.5$/.test(result.version)||/^2\.2\.7\.6$/.test(result.version)||/^2\.2\.7\.7$/.test(result.version)||/^2\.2\.7\.8$/.test(result.version))||!result.rail||!result.status)
         throw Error('Desktop interface did not initialize: '+JSON.stringify(result));
+      // Verify the real renderer, computed visibility, and all layout styles without writing user preferences.
+      const visibility=await main.webContents.executeJavaScript(`(async()=>{
+        const deadline=Date.now()+10000;
+        while(typeof state==='undefined'||!state?.settings){if(Date.now()>deadline)throw Error('Settings not loaded');await new Promise(r=>setTimeout(r,50));}
+        const original=state.settings;
+        const results=[];
+        try{
+          for(const layout of ['youtube','google','flix','classic']){
+            for(const enabled of [false,true]){
+              state.settings={...original,uiLayout:layout,showLivePpv:enabled};applyTheme();
+              const tab=document.querySelector('[data-nav="LiveTV"]');
+              const live=document.querySelector('[data-nav="IPTV"]');
+              const sports=document.querySelector('[data-nav="Live Sports"]');
+              const visible=node=>!!node&&getComputedStyle(node).display!=='none'&&node.getClientRects().length>0;
+              if(!tab||visible(tab)!==enabled||tab.hidden===enabled||!visible(live)||!visible(sports))
+                throw Error('Live PPV visibility mismatch: '+layout+' enabled='+enabled);
+              results.push({layout,enabled});
+            }
+          }
+        }finally{state.settings=original;applyTheme();}
+        return results;
+      })()`);
+      console.log('ZERO_WINDOWS_PPV_VISIBILITY_PASS '+JSON.stringify(visibility));
       console.log('ZERO_WINDOWS_UI_SMOKE_PASS '+JSON.stringify(result));
       app.exit(0);
     }catch(error){console.error('ZERO_WINDOWS_UI_SMOKE_FAIL',error);app.exit(2);}

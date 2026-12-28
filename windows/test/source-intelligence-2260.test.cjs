@@ -14,7 +14,7 @@ test('auto-source retains preferred source without evidence, but respects measur
   assert.notEqual(intel.next(s,'zxcstream',[],'vidstuck',2000),'vidstuck');
 });
 test('offline, untrusted and quota-limited sources are excluded from fallback',()=>{
-  const s={rawcast:{ok:500},'vidsrc-sh':{ok:500},vidrock:{ok:500}};
+  const s={nexstream:{ok:500},rawcast:{ok:500},'vidsrc-sh':{ok:500},vidrock:{ok:500}};
   for(const source of intel.rank(s,'rawcast'))assert.ok(intel.ONLINE.includes(source));
   assert.equal(intel.next(s,'vidstuck',intel.ONLINE.slice(1)),null);
 });

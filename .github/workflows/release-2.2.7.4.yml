@@ -3,13 +3,6 @@ name: ZeroPlay 2.2.7.4 — Live PPV Source 2 Removal and Movie Credits
 # v2.2.7.4 CI: validate MappleTV-specific overlay cleanup and inactivity behavior across Android and Windows.
 # Revalidated both isolated QA and established signed production Android app IDs.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/release-2.2.7.4.yml'
-      - 'docs/releases/v2.2.7.4.md'
-      - 'tests/live-ppv-dual-source-2273.test.cjs'
   workflow_dispatch:
 
 permissions:
@@ -26,17 +19,8 @@ jobs:
     env:
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-      NEXSTREAM_API_KEY: ${{ secrets.NEXSTREAM_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Verify NexStream credential is provided securely
-        shell: bash
-        run: |
-          if [[ ! "$NEXSTREAM_API_KEY" =~ ^nx_[A-Za-z0-9]+$ ]]; then
-            echo "::error::Missing NEXSTREAM_API_KEY repository Actions secret. Refusing incomplete v2.2.7.4 release."
-            exit 1
-          fi
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -168,21 +152,12 @@ jobs:
     env:
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-      NEXSTREAM_API_KEY: ${{ secrets.NEXSTREAM_API_KEY }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       CSC_LINK: ${{ secrets.WINDOWS_CSC_LINK }}
       CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CSC_KEY_PASSWORD }}
       ZERO_2263_PRODUCTION: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Verify NexStream credential is provided securely
-        shell: bash
-        run: |
-          if [[ ! "$NEXSTREAM_API_KEY" =~ ^nx_[A-Za-z0-9]+$ ]]; then
-            echo "::error::Missing NEXSTREAM_API_KEY repository Actions secret. Refusing incomplete v2.2.7.4 release."
-            exit 1
-          fi
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -274,11 +249,6 @@ jobs:
           $helper = Get-Item windows/ZeroPlayUpdater.exe -ErrorAction Stop
           if ($helper.Length -lt 1000000) { throw 'Standalone updater helper unexpectedly small' }
           Write-Host "ZeroPlayUpdater.exe built: $($helper.Length) bytes"
-      - name: Prepare NexStream credential in packaged Windows app
-        shell: pwsh
-        run: |
-          node -e "const fs=require('fs'); const key=process.env.NEXSTREAM_API_KEY; if(!/^nx_[A-Za-z0-9]+$/.test(key||''))process.exit(1); fs.writeFileSync('windows/nexstream-build-key.cjs','module.exports='+JSON.stringify(key)+';\n')"
-          if ($LASTEXITCODE -ne 0) { throw 'NexStream Windows packaging secret missing' }
       - name: Package Windows x64 ZIP including updater
         working-directory: windows
         shell: pwsh

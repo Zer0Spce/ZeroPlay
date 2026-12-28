@@ -225,3 +225,6 @@
 :root[data-layout="flix"] .grid .card img{aspect-ratio:2/3}
 :root[data-layout="flix"] footer{padding:20px 3.2vw;color:#777}
 @media(max-width:900px){:root[data-layout="flix"] aside{padding:8px 14px;height:62px}:root[data-layout="flix"] aside .brand{font-size:18px;margin-right:12px}:root[data-layout="flix"] aside button{padding:7px 10px}:root[data-layout="flix"] main>header{display:none}:root[data-layout="flix"] .hero{height:72vh;min-height:460px}:root[data-layout="flix"] .hero-content{width:72%;padding-left:5vw}:root[data-layout="flix"] .hero h2{font-size:48px}:root[data-layout="flix"] .cards .card{width:155px;min-width:155px;max-width:155px;flex-basis:155px}}
+
+/* The persisted Live PPV preference must win over every navigation layout. */
+:root aside button[data-nav="LiveTV"][hidden]{display:none!important}

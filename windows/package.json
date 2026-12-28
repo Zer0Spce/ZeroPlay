@@ -30,6 +30,7 @@
     },
     "files": [
       "*.cjs",
+      "!nexstream-build-key.cjs",
       "generated-config.json",
       "ui/**/*",
       "assets/**/*"

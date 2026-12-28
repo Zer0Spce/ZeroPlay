@@ -1,13 +1,7 @@
 name: ZeroPlay 2.2.7 Android TV hotfix repackage
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/hotfix-2.2.7-android-tv.yml'
-      - 'tests/zeroplay-227-android-tv-ad-toggle.test.cjs'
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: write
 concurrency:
@@ -20,7 +14,6 @@ jobs:
     env:
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-      NEXSTREAM_API_KEY: ${{ secrets.NEXSTREAM_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +34,6 @@ jobs:
           node --test tests/zeroplay-227-android-tv-ad-toggle.test.cjs
           node tests/default-player-controls-regression.test.cjs
           node --test tests/zeroplay-227-sources-and-vidrift.test.cjs
-          test -n "$NEXSTREAM_API_KEY"
       - name: Prepare existing v2.2.7 application with TV hotfix versionCode 76
         run: |
           set -euo pipefail
