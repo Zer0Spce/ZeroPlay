@@ -25,6 +25,7 @@ public class BrowserPlayerActivity extends Activity {
     private boolean tvBackRequesting;
     // Remember the selected source across provider redirects; Back must not depend on iframe replies.
     private boolean vidlyPlayback;
+    private boolean vidlyEmbedded(){return tvPlayer&&vidlyPlayback;}
     private int tvBackToken;
     private final android.os.Handler tvUi=new android.os.Handler(android.os.Looper.getMainLooper());
     // ZERO22_PLAYER
@@ -51,7 +52,7 @@ public class BrowserPlayerActivity extends Activity {
         controls.addView(back);
         Button reload=new Button(this);
         reload.setText(reader?"Reload reader":"Reload player");
-        reload.setOnClickListener(v->{status.setText(reader?"Loading reader…":"Loading player…");web.reload();});
+        reload.setOnClickListener(v->{status.setText(reader?"Loading reader…":"Loading player…");if(vidlyEmbedded())loadPlaybackAddress(currentAddress);else web.reload();});
         controls.addView(reload);
         if(PlaybackSources.trusted(address)){
             Button browser=new Button(this);
@@ -121,7 +122,7 @@ public class BrowserPlayerActivity extends Activity {
                 return null;
             }
             @Override public void onPageFinished(WebView v,String url){
-                CookieManager.getInstance().flush();currentAddress=url;
+                CookieManager.getInstance().flush();if(!vidlyEmbedded())currentAddress=url;
                 if(playerGuard!=null)v.evaluateJavascript(playerGuard,null);
                 if(!reader&&!liteTvPlayer){long elapsed=Math.max(1,android.os.SystemClock.elapsedRealtime()-loadStarted);PlaybackHealth.loaded(prefs,currentProvider(),elapsed);applySmartMode();scheduleLoadTimeout();}
                 else if(liteTvPlayer)failoverTried=false;
@@ -159,10 +160,17 @@ public class BrowserPlayerActivity extends Activity {
         // Keep the provider player visually native; ZeroPlay controls stay off the video surface.
         setContentView(screen);
         if(!reader)hideSystemBars();
-        loadStarted=android.os.SystemClock.elapsedRealtime();web.loadUrl(address);if(!liteTvPlayer)scheduleLoadTimeout();
+        loadStarted=android.os.SystemClock.elapsedRealtime();loadPlaybackAddress(address);if(!liteTvPlayer)scheduleLoadTimeout();
         web.requestFocus();
     }
 
+    private void loadPlaybackAddress(String address){
+        if(vidlyEmbedded()){
+            // Vidly's public Embed API requires an iframe. Use our own local document,
+            // not Vidly as the top-level URL or a fabricated third-party referrer.
+            web.loadDataWithBaseURL(VidlyEmbedPage.URL,VidlyEmbedPage.html(address),"text/html","UTF-8",null);
+        }else web.loadUrl(address);
+    }
     private void hideSystemBars(){
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
@@ -298,7 +306,7 @@ public class BrowserPlayerActivity extends Activity {
         applyNavigationMode(TvSourceNavigation.effective(prefs,currentProvider()));
     }
     private void applySmartMode(){if(liteTvPlayer||!tvPlayer||mouse==null||!navigationMode.equals("smart")||web==null)return;web.evaluateJavascript("(typeof window.__zeroTvCanFocus==='function'&&window.__zeroTvCanFocus())",value->{boolean focus="true".equals(String.valueOf(value));mouse.setEnabled(!focus);});}
-    private void scheduleLoadTimeout(){tvUi.removeCallbacks(loadTimeout);if(liteTvPlayer||getIntent().getBooleanExtra("reader",false))return;tvUi.postDelayed(loadTimeout,12000);}
+    private void scheduleLoadTimeout(){tvUi.removeCallbacks(loadTimeout);if(liteTvPlayer||vidlyEmbedded()||getIntent().getBooleanExtra("reader",false))return;tvUi.postDelayed(loadTimeout,12000);}
     private final Runnable loadTimeout=()->{if(web==null||isFinishing())return;web.evaluateJavascript("(function(){var v=document.querySelector('video');return !!(v&&v.readyState>=2);})()",value->{if(!"true".equals(String.valueOf(value)))handlePlayerFailure("Player timeout");});};
     private void handlePlayerFailure(String reason){PlaybackHealth.failure(prefs,currentProvider());if(prefs.getBoolean("autoSourceRecovery",false)&&!failoverTried){failoverTried=true;if(loadNextSource())return;}Toast.makeText(this,reason+" · use Menu for Retry / Next Source",Toast.LENGTH_LONG).show();}
     private String alternateUrl(){
@@ -310,7 +318,7 @@ public class BrowserPlayerActivity extends Activity {
         String current=currentProvider(),next=PlaybackHealth.next(prefs,current);if(next==null||next.equals(current))return "";
         try{return PlaybackSources.url(id,type,season,episode,next);}catch(Exception e){return "";}
     }
-    private boolean loadNextSource(){String next=alternateUrl();if(next.isEmpty())return false;currentAddress=next;vidlyPlayback=VidlyBackPolicy.isVidlyHost(Uri.parse(next).getHost());reloadSourceNavigationMode();loadStarted=android.os.SystemClock.elapsedRealtime();status.setText("Trying next source…");web.loadUrl(next);scheduleLoadTimeout();return true;}
+    private boolean loadNextSource(){String next=alternateUrl();if(next.isEmpty())return false;currentAddress=next;vidlyPlayback=VidlyBackPolicy.isVidlyHost(Uri.parse(next).getHost());reloadSourceNavigationMode();loadStarted=android.os.SystemClock.elapsedRealtime();status.setText("Trying next source…");loadPlaybackAddress(next);scheduleLoadTimeout();return true;}
     private void runPlayer(String script){if(web!=null)web.evaluateJavascript(script,null);}
     private void buildQuickBar(){}
     private void showQuickBar(){}
@@ -319,7 +327,7 @@ public class BrowserPlayerActivity extends Activity {
     private int[] currentEpisodePosition(){
         if(observedSeason>=0&&observedEpisode>0)return new int[]{observedSeason,observedEpisode};
         try{
-            java.util.regex.Matcher url=java.util.regex.Pattern.compile("/(?:embed|player)/tv/[0-9]+/([0-9]+)/([0-9]+)").matcher(String.valueOf(currentAddress));
+            java.util.regex.Matcher url=java.util.regex.Pattern.compile("/(?:(?:embed|player)/)?tv/[0-9]+/([0-9]+)/([0-9]+)").matcher(String.valueOf(currentAddress));
             if(url.find())return new int[]{Integer.parseInt(url.group(1)),Integer.parseInt(url.group(2))};
             String key=getIntent().getStringExtra("key");
             java.util.regex.Matcher saved=java.util.regex.Pattern.compile(":s([0-9]+)e([0-9]+)$").matcher(String.valueOf(key));
@@ -349,7 +357,7 @@ public class BrowserPlayerActivity extends Activity {
         try{
             String url=PlaybackSources.url(seriesId(),"tv",season,episode,currentProvider());
             observedSeason=season;observedEpisode=episode;currentAddress=url;vidlyPlayback=VidlyBackPolicy.isVidlyHost(Uri.parse(url).getHost());reloadSourceNavigationMode();nextScheduled=false;failoverTried=false;loadStarted=android.os.SystemClock.elapsedRealtime();
-            status.setText("Opening S"+season+" E"+episode+"…");web.loadUrl(url);scheduleLoadTimeout();
+            status.setText("Opening S"+season+" E"+episode+"…");loadPlaybackAddress(url);scheduleLoadTimeout();
         }catch(Exception e){nextScheduled=false;Toast.makeText(this,"Episode unavailable",Toast.LENGTH_SHORT).show();}
     }
     private void moveEpisode(int delta){
@@ -364,7 +372,7 @@ public class BrowserPlayerActivity extends Activity {
             tvUi.post(()->new android.app.AlertDialog.Builder(this).setTitle("Season "+pos[0]+" episodes").setItems(labels.toArray(new String[0]),(d,n)->{if(n==0)moveEpisode(-1);else if(n==1)moveEpisode(1);else{int index=n-2;if(index>=0&&index<numbers.size())loadEpisode(pos[0],numbers.get(index));}}).setNegativeButton("Close",null).show());
         }catch(Exception e){tvUi.post(()->Toast.makeText(this,"Episodes unavailable",Toast.LENGTH_SHORT).show());}},"ZeroPlay-EpisodeMenu").start();
     }
-    private void showQuickMenu(){java.util.List<String> items=new java.util.ArrayList<>();items.add("Navigation · Smart / Hybrid");items.add("Navigation · D-pad");items.add("Navigation · Mouse");items.add("Retry player");items.add("Next source");if(seriesPlayback())items.add("Episodes · previous / next / choose");items.add("Skip intro · "+prefs.getInt("skipIntroSeconds",90)+" sec");items.add("Skip recap · "+prefs.getInt("skipRecapSeconds",45)+" sec");items.add("Player diagnostics");items.add("Exit playback");new android.app.AlertDialog.Builder(this).setTitle("ZeroPlay player").setItems(items.toArray(new String[0]),(d,n)->{String picked=items.get(n);if(picked.startsWith("Navigation · Smart"))saveSourceNavigationMode("smart");else if(picked.startsWith("Navigation · D-pad"))saveSourceNavigationMode("focus");else if(picked.startsWith("Navigation · Mouse"))saveSourceNavigationMode("mouse");else if(picked.equals("Retry player")){failoverTried=false;loadStarted=android.os.SystemClock.elapsedRealtime();web.reload();scheduleLoadTimeout();}else if(picked.equals("Next source"))loadNextSource();else if(picked.startsWith("Episodes"))showEpisodeMenu();else if(picked.startsWith("Skip intro"))runPlayer("window.__zeroSeekBy&&window.__zeroSeekBy("+prefs.getInt("skipIntroSeconds",90)+")");else if(picked.startsWith("Skip recap"))runPlayer("window.__zeroSeekBy&&window.__zeroSeekBy("+prefs.getInt("skipRecapSeconds",45)+")");else if(picked.equals("Player diagnostics"))showDiagnostics();else confirmExit();}).setNegativeButton("Close",null).show();}
+    private void showQuickMenu(){java.util.List<String> items=new java.util.ArrayList<>();items.add("Navigation · Smart / Hybrid");items.add("Navigation · D-pad");items.add("Navigation · Mouse");items.add("Retry player");items.add("Next source");if(seriesPlayback())items.add("Episodes · previous / next / choose");items.add("Skip intro · "+prefs.getInt("skipIntroSeconds",90)+" sec");items.add("Skip recap · "+prefs.getInt("skipRecapSeconds",45)+" sec");items.add("Player diagnostics");items.add("Exit playback");new android.app.AlertDialog.Builder(this).setTitle("ZeroPlay player").setItems(items.toArray(new String[0]),(d,n)->{String picked=items.get(n);if(picked.startsWith("Navigation · Smart"))saveSourceNavigationMode("smart");else if(picked.startsWith("Navigation · D-pad"))saveSourceNavigationMode("focus");else if(picked.startsWith("Navigation · Mouse"))saveSourceNavigationMode("mouse");else if(picked.equals("Retry player")){failoverTried=false;loadStarted=android.os.SystemClock.elapsedRealtime();if(vidlyEmbedded())loadPlaybackAddress(currentAddress);else web.reload();scheduleLoadTimeout();}else if(picked.equals("Next source"))loadNextSource();else if(picked.startsWith("Episodes"))showEpisodeMenu();else if(picked.startsWith("Skip intro"))runPlayer("window.__zeroSeekBy&&window.__zeroSeekBy("+prefs.getInt("skipIntroSeconds",90)+")");else if(picked.startsWith("Skip recap"))runPlayer("window.__zeroSeekBy&&window.__zeroSeekBy("+prefs.getInt("skipRecapSeconds",45)+")");else if(picked.equals("Player diagnostics"))showDiagnostics();else confirmExit();}).setNegativeButton("Close",null).show();}
     private void showDiagnostics(){web.evaluateJavascript("JSON.stringify(window.__zeroPlayerDiagnostics?window.__zeroPlayerDiagnostics():{})",value->{String details=String.valueOf(value);new android.app.AlertDialog.Builder(this).setTitle("Player diagnostics").setMessage("Provider: "+currentProvider()+"\nNavigation: "+navigationModeLabel()+"\n"+PlaybackHealth.summary(prefs,currentProvider())+"\n\n"+details).setPositiveButton("Close",null).show();});}
     private void scheduleNextEpisode(String parent,int season,int episode){
         if(nextScheduled||!seriesPlayback()||season<0||episode<1)return;
@@ -391,14 +399,15 @@ public class BrowserPlayerActivity extends Activity {
         });
     }
 
+    private java.util.Set<String> progressOrigins(){java.util.Set<String> origins=new java.util.HashSet<>(java.util.Arrays.asList(PlaybackSources.ORIGINS));if(tvPlayer)origins.add(VidlyEmbedPage.ORIGIN);return origins;}
     private void installProgressListener(){
         String parent=getIntent().getStringExtra("parent");
         if(parent==null||!parent.matches("tmdb-(movie|series)-[0-9]+"))return;
         if(!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER))return;
         HistoryStore history=new HistoryStore(getSharedPreferences("zero",MODE_PRIVATE));
         String type=parent.startsWith("tmdb-series-")?"tv":"movie";
-        androidx.webkit.WebViewCompat.addWebMessageListener(web,"ZeroProgress",new java.util.HashSet<>(java.util.Arrays.asList(PlaybackSources.ORIGINS)),(view,message,origin,mainFrame,reply)->{
-            if(!PlaybackSources.trusted(origin.toString()))return;
+        androidx.webkit.WebViewCompat.addWebMessageListener(web,"ZeroProgress",progressOrigins(),(view,message,origin,mainFrame,reply)->{
+            if(!PlaybackSources.trusted(origin.toString())&&!(vidlyEmbedded()&&mainFrame&&VidlyEmbedPage.ORIGIN.equals(origin.toString())))return;
             String data=message.getData();
             if(data==null||data.length()>4096)return;
             long now=android.os.SystemClock.elapsedRealtime();
